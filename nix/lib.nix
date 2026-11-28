@@ -4,7 +4,7 @@
 # The builders and the plugin set, three ways: an overlay (pkgs.wrapHelix,
 # pkgs.mkSteelPlugin, pkgs.steelPlugins), per system
 # (legacyPackages.<system>.*), and as functions of pkgs (lib.*).
-{ lib, ... }:
+_:
 let
   builders =
     pkgs:

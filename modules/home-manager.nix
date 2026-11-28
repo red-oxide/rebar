@@ -30,7 +30,9 @@ let
   relHome =
     if lib.hasPrefix homePrefix cfg.steelHome then lib.removePrefix homePrefix cfg.steelHome else null;
 
-  scmFile = value: if builtins.isPath value || lib.isStorePath value then { source = value; } else { text = value; };
+  scmFile =
+    value:
+    if builtins.isPath value || lib.isStorePath value then { source = value; } else { text = value; };
 in
 {
   options.programs.rebar = {

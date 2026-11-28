@@ -24,7 +24,6 @@
   makeWrapper,
   writeText,
   linkFarm,
-  runCommand,
   formats,
   steelix,
 }:
@@ -59,7 +58,9 @@ let
     name: value:
     if value == null then
       writeText name ""
-    else if builtins.isPath value || lib.isDerivation value || lib.hasPrefix builtins.storeDir value then
+    else if
+      builtins.isPath value || lib.isDerivation value || lib.hasPrefix builtins.storeDir value
+    then
       value
     else
       writeText name value;
@@ -96,7 +97,11 @@ let
   themesDir = linkFarm "helix-themes" (
     lib.mapAttrsToList (name: value: {
       name = "themes/${name}.toml";
-      path = if builtins.isAttrs value && !lib.isDerivation value then toml.generate "${name}.toml" value else value;
+      path =
+        if builtins.isAttrs value && !lib.isDerivation value then
+          toml.generate "${name}.toml" value
+        else
+          value;
     }) themes
   );
 
@@ -134,9 +139,11 @@ let
     done
   '';
 
+  # --run rather than --set-default, so "$HOME/..." expands at launch.
+  exportSteelHome = ''export STEEL_HOME="''${STEEL_HOME:-${toString steelHome}}"'';
+
   wrapperArgs = lib.concatStringsSep " " (
-    # --run rather than --set-default, so "$HOME/..." expands at launch.
-    lib.optional (steelHome != null) "--run ${lib.escapeShellArg ''export STEEL_HOME="''${STEEL_HOME:-${steelHome}}"''}"
+    lib.optional (steelHome != null) "--run ${lib.escapeShellArg exportSteelHome}"
     ++ lib.optional hasSteelConfig "--set HELIX_STEEL_CONFIG ${steelConfig}"
     ++ lib.optional (plugins != [ ]) "--prefix STEEL_SEARCH_PATHS : ${cogs}"
     ++ lib.optional (themes != { }) "--set HELIX_RUNTIME ${mergedRuntime}"

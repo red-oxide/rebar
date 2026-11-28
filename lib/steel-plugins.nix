@@ -20,7 +20,7 @@
 let
   pins = import ../.tack;
   # The pins in the `plugins` group; the rest are the flake's own inputs.
-  names = builtins.attrNames (builtins.fromTOML (builtins.readFile ../.tack/pins.toml)).inputs.plugins;
+  names = builtins.attrNames (fromTOML (builtins.readFile ../.tack/pins.toml)).inputs.plugins;
 
   extra = {
     notify.meta.description = "Notifications for Helix";
