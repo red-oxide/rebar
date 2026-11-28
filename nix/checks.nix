@@ -32,7 +32,12 @@
           name = "fake-helix-1.0";
           paths = [ fakeUnwrapped ];
         }).overrideAttrs
-          { passthru = { unwrapped = fakeUnwrapped; runtime = fakeRuntime; }; };
+          {
+            passthru = {
+              unwrapped = fakeUnwrapped;
+              runtime = fakeRuntime;
+            };
+          };
 
       fakeNative = pkgs.runCommand "fake-native" { } ''
         mkdir -p $out/lib
@@ -44,6 +49,8 @@
         src = pkgs.writeTextDir "demo.scm" "(provide hello) (define (hello) 1)";
         native = fakeNative;
       };
+
+      minimal = wrapHelix { package = fakeHelix; };
 
       wrapped = wrapHelix {
         package = fakeHelix;
@@ -124,7 +131,7 @@
 
         # Without themes the outer package is wrapped as is.
         wrapper-minimal = pkgs.runCommand "rebar-wrapper-minimal-check" { } ''
-          out_=$(${lib.getExe (wrapHelix { package = fakeHelix; })})
+          out_=$(${lib.getExe minimal})
           echo "$out_" | grep -q "^args: $"
           echo "$out_" | grep -q "^HELIX_STEEL_CONFIG=$"
           touch $out
@@ -153,16 +160,18 @@
         plugins =
           let
             drvs = lib.mapAttrs (_: p: p.drvPath) steelPlugins;
-            oilClosure = map (p: p.cogName) (wrapHelix {
+            withOil = wrapHelix {
               package = fakeHelix;
               plugins = [ steelPlugins.oil ];
-            }).passthru.plugins;
+            };
+            oilClosure = map (p: p.cogName) withOil.passthru.plugins;
           in
           assert lib.all lib.isString (lib.attrValues drvs);
-          assert oilClosure == [
-            "oil"
-            "notify"
-          ];
+          assert
+            oilClosure == [
+              "oil"
+              "notify"
+            ];
           pkgs.runCommand "rebar-plugins-check" { } "touch $out";
 
         reuse = pkgs.runCommand "rebar-reuse-lint" { nativeBuildInputs = [ pkgs.reuse ]; } ''
