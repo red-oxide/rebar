@@ -1,0 +1,44 @@
+{
+  "$declared": {
+    "notify": "gh:chuwy/notify.hx",
+    "oil": "gh:Ra77a3l3-jar/oil.hx",
+    "smooth-scroll": "gh:thomasschafer/smooth-scroll.hx",
+    "showkeys": "gh:HeitorAugustoLN/showkeys.hx"
+  },
+  "notify": {
+    "type": "github",
+    "owner": "chuwy",
+    "repo": "notify.hx",
+    "rev": "0a328073e6d3e5041346374ae747c275ab8ce746",
+    "narHash": "sha256-shKUVnJw2j0yYO+mTHsKie+d1VrJGWDTRul+PTpqlhs=",
+    "lastModified": 1774848700,
+    "public": true
+  },
+  "oil": {
+    "type": "github",
+    "owner": "Ra77a3l3-jar",
+    "repo": "oil.hx",
+    "rev": "8c5b8c8f5eea4a0232a838a88fdb1a072bd8bfee",
+    "narHash": "sha256-FaF5NHSQyPWfwvBC/LS3w2rG4fvOqaj+pL76TLXRrIw=",
+    "lastModified": 1793555397,
+    "public": true
+  },
+  "smooth-scroll": {
+    "type": "github",
+    "owner": "thomasschafer",
+    "repo": "smooth-scroll.hx",
+    "rev": "1ed8b088e465fb139389c36ad158ba4a2d9e1bbc",
+    "narHash": "sha256-4lxGZrT4cEcg3jqae3uJGGGCSy4WeVZeJ0hIApMb7jY=",
+    "lastModified": 1763025298,
+    "public": true
+  },
+  "showkeys": {
+    "type": "github",
+    "owner": "HeitorAugustoLN",
+    "repo": "showkeys.hx",
+    "rev": "5996e1ab8df03ac5a708bc569a4bed3791af60bf",
+    "narHash": "sha256-9oLpZKJ6ZStwr4ijRI2XlUP8fvlR2Boy3qVPW4+YIgQ=",
+    "lastModified": 1758398598,
+    "public": true
+  }
+}

@@ -14,7 +14,7 @@
       ...
     }:
     let
-      inherit (config.legacyPackages) wrapHelix mkSteelPlugin;
+      inherit (config.legacyPackages) wrapHelix mkSteelPlugin steelPlugins;
 
       # Looks like nixpkgs' steelix: an outer package plus passthru.unwrapped
       # and passthru.runtime.
@@ -147,6 +147,23 @@
             builtins.unsafeDiscardStringContext hm.home.activation.steelNative.data
           );
           pkgs.runCommand "rebar-home-manager-check" { } "touch $out";
+
+        # Every pinned plugin evaluates, and cog.scm's dependencies resolve:
+        # oil requires notify, so installing oil installs notify.
+        plugins =
+          let
+            drvs = lib.mapAttrs (_: p: p.drvPath) steelPlugins;
+            oilClosure = map (p: p.cogName) (wrapHelix {
+              package = fakeHelix;
+              plugins = [ steelPlugins.oil ];
+            }).passthru.plugins;
+          in
+          assert lib.all lib.isString (lib.attrValues drvs);
+          assert oilClosure == [
+            "oil"
+            "notify"
+          ];
+          pkgs.runCommand "rebar-plugins-check" { } "touch $out";
 
         reuse = pkgs.runCommand "rebar-reuse-lint" { nativeBuildInputs = [ pkgs.reuse ]; } ''
           cd ${self}

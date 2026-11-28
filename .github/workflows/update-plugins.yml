@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
+# SPDX-License-Identifier: MIT
+
+# The plugin pins live in .tack, which the shared flake-lock workflow doesn't
+# touch, so they get their own daily update.
+name: Update plugins
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-plugins:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://cache.manic.systems
+            extra-trusted-public-keys = cache.manic.systems-1:s6OZanN8Us8vRi0jVivP3qlMn0cYHBjBALKrNe5nH8s=
+
+      # tack reads GITHUB_TOKEN for GitHub's API, which avoids the anonymous
+      # rate limit.
+      - name: Update plugin pins
+        run: nix run github:manic-systems/tack -- update
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # A plugin that gained a dependency must have it pinned too, or the
+      # plugin set stops evaluating. Fail before committing that.
+      - name: Check the plugin set still evaluates
+        run: nix eval .#legacyPackages.x86_64-linux.steelPlugins --apply 'ps: builtins.mapAttrs (_: p: p.drvPath) ps' > /dev/null
+
+      - name: Commit and push the lock
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "chore: update plugins"
+          file_pattern: .tack/pins.lock.json

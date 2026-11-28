@@ -21,8 +21,9 @@ let
   cfg = config.programs.rebar;
   scm = lib.types.nullOr (lib.types.either lib.types.lines lib.types.path);
 
+  plugins = import ../lib/closure.nix cfg.plugins;
   cogName = plugin: plugin.cogName or plugin.passthru.cogName or (lib.getName plugin);
-  natives = lib.filter (x: x != null) (map (p: p.native or p.passthru.native or null) cfg.plugins);
+  natives = lib.filter (x: x != null) (map (p: p.native or p.passthru.native or null) plugins);
 
   # STEEL_HOME relative to $HOME, for home.file; null when it's elsewhere.
   homePrefix = config.home.homeDirectory + "/";
@@ -64,8 +65,9 @@ in
       type = lib.types.listOf lib.types.package;
       default = [ ];
       description = ''
-        Steel plugins, made with `mkSteelPlugin` (or from helix-plugins-nix),
-        linked into $STEEL_HOME/cogs. They still need a `require` in `init`.
+        Steel plugins: `steelPlugins.*` from this flake, or your own made with
+        `mkSteelPlugin`, linked into $STEEL_HOME/cogs along with their
+        dependencies. Each still needs a `require` in `init`.
       '';
     };
 
@@ -104,7 +106,7 @@ in
     # generated cogs/helix and for forge.
     home.file = lib.mkIf (relHome != null) (
       lib.listToAttrs (
-        map (plugin: lib.nameValuePair "${relHome}/cogs/${cogName plugin}" { source = plugin; }) cfg.plugins
+        map (plugin: lib.nameValuePair "${relHome}/cogs/${cogName plugin}" { source = plugin; }) plugins
       )
     );
 

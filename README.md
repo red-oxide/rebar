@@ -11,7 +11,9 @@ this flake adds what's missing around it:
 
 - **`wrapHelix`**: an `hx` with its config.toml, init.scm, helix.scm,
   plugins, themes and language servers baked in from the store.
-- **`mkSteelPlugin`**: packages a Steel cog (and an optional native library).
+- **`steelPlugins`**: plugins pinned with [tack](https://github.com/manic-systems/tack)
+  in `.tack/`, packaged from their own `cog.scm`.
+- **`mkSteelPlugin`**: packages any other Steel cog (and an optional native library).
 - **NixOS module** `programs.rebar`: the wrapped editor, system-wide.
 - **Home Manager module** `programs.rebar`: Steel on top of
   `programs.helix`, writing real files in `~/.config/helix` and `$STEEL_HOME`.
@@ -38,18 +40,14 @@ adds the Steel parts and sets `programs.helix.package`.
 ```nix
 { inputs, pkgs, ... }:
 let
-  inherit (inputs.rebar.lib) mkSteelPlugin;
-  oil = mkSteelPlugin pkgs {
-    pname = "oil";
-    src = pkgs.fetchFromGitHub { owner = "…"; repo = "oil.hx"; rev = "…"; hash = "…"; };
-  };
+  steelPlugins = inputs.rebar.legacyPackages.${pkgs.stdenv.hostPlatform.system}.steelPlugins;
 in
 {
   imports = [ inputs.rebar.homeManagerModules.default ];
 
   programs.rebar = {
     enable = true;
-    plugins = [ oil ];
+    plugins = [ steelPlugins.oil ];   # brings notify, which oil requires
     init = ''
       (require "oil/oil.scm")
     '';
@@ -84,7 +82,10 @@ into the wrapper, so it works for every user:
     defaultEditor = true;
     settings.theme = "base16_transparent";
     init = ./helix/init.scm;
-    plugins = [ /* … */ ];
+    plugins = with inputs.rebar.legacyPackages.${pkgs.stdenv.hostPlatform.system}.steelPlugins; [
+      smooth-scroll
+      showkeys
+    ];
     extraPackages = [ pkgs.nil ];
   };
 }
@@ -109,7 +110,7 @@ variable to point elsewhere. Use the Home Manager module for that.
 ```nix
 inputs.rebar.lib.wrapHelix pkgs {
   init = ''(require "oil/oil.scm")'';
-  plugins = [ oil ];
+  plugins = [ (inputs.rebar.lib.steelPlugins pkgs).oil ];
 }
 ```
 
@@ -119,22 +120,55 @@ starts plain steelix.
 
 ## Plugins
 
-`mkSteelPlugin` copies a cog's source tree; its output is what
-`forge pkg install` would put in `$STEEL_HOME/cogs/<cogName>`.
+`steelPlugins` holds every plugin pinned in `.tack/pins.toml`:
+
+| Package         | Upstream                                   | `require`                         |
+| --------------- | ------------------------------------------ | --------------------------------- |
+| `notify`        | [chuwy/notify.hx][notify]                  | `notify/notify.scm`               |
+| `oil`           | [Ra77a3l3-jar/oil.hx][oil]                 | `oil/oil.scm` (pulls in `notify`) |
+| `smooth-scroll` | [thomasschafer/smooth-scroll.hx][scroll]   | `smooth-scroll/smooth-scroll.scm` |
+| `showkeys`      | [HeitorAugustoLN/showkeys.hx][showkeys]    | `showkeys/showkeys.scm`           |
+
+[notify]: https://github.com/chuwy/notify.hx
+[oil]: https://github.com/Ra77a3l3-jar/oil.hx
+[scroll]: https://github.com/thomasschafer/smooth-scroll.hx
+[showkeys]: https://github.com/HeitorAugustoLN/showkeys.hx
+
+Also available as `pkgs.steelPlugins` through `overlays.default`, and as
+`lib.steelPlugins pkgs`.
+
+**Adding one** is usually just a pin:
+
+```fish
+tack add zen-mode gh:notnmeyer/zen-mode.hx
+just plugins   # check it packages
+```
+
+The rest comes from the plugin's own `cog.scm`: the cog name from
+`package-name` (what `require` paths start with) and its dependencies from
+`dependencies`, which must be pinned too. Anything `cog.scm` doesn't say, like
+a description or a native library, goes in `extra` in `lib/steel-plugins.nix`.
+Only add plugins whose license lets them be redistributed; a repo with no
+license isn't.
+
+**Updating** is `tack update` (all) or `tack update oil` (one). The
+`Update plugins` workflow does it daily, separately from the flake lock.
+`tack` is in the dev shell.
+
+**Your own plugins**, outside this set, use `mkSteelPlugin`:
 
 ```nix
-mkSteelPlugin pkgs {
-  pname = "smooth-scroll";
-  version = "0.2.0";
-  src = fetchFromGitHub { … };
-  cogName = "smooth-scroll";  # the directory `require` paths start with; defaults to pname
-  native = myRustLib;         # optional; must contain lib/<name>.so
+inputs.rebar.lib.mkSteelPlugin pkgs {
+  pname = "my-plugin";
+  src = ./my-plugin;
+  cogName = "my-plugin";       # cog.scm's package-name; defaults to pname
+  dependencies = [ steelPlugins.notify ];
+  native = myRustLib;          # optional; must contain lib/<name>.so
 }
 ```
 
-Packages from [helix-plugins-nix](https://codeberg.org/maxschipper/helix-plugins-nix)
-use the same layout (cog in `out`, libraries in a `native` output), so they
-can go straight into `plugins`.
+It installs every `.scm` file (keeping paths) and the license, the same
+tree `forge pkg install` puts in `$STEEL_HOME/cogs/<cogName>`.
 
 ## Moving to upstream Helix
 
@@ -163,7 +197,8 @@ Things to know then:
 ## Development
 
 ```sh
-just check   # wrapper (against a stand-in hx), both modules, reuse lint
+just check   # wrapper (against a stand-in hx), both modules, plugins, reuse lint
+just plugins # evaluate every plugin package
 just fmt
 ```
 

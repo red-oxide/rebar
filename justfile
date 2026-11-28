@@ -3,6 +3,9 @@
 
 set dotenv-load := false
 
+system := `nix eval --impure --raw --expr builtins.currentSystem`
+dev := if env("IN_NIX_SHELL", "") == "" { "nix develop --command " } else { "" }
+
 # List available recipes
 default:
     @just --list
@@ -15,7 +18,15 @@ run *args:
 example:
     nix build .#example
 
-# Run the flake checks: wrapper, NixOS and Home Manager modules, reuse lint
+# Evaluate every plugin package (cog names and dependencies resolve)
+plugins:
+    nix eval .#legacyPackages.{{ system }}.steelPlugins --apply 'ps: builtins.mapAttrs (_: p: p.name) ps'
+
+# Update the plugin pins: all, or the ones named
+update-plugins *names:
+    {{ dev }}tack update {{ names }}
+
+# Run the flake checks: wrapper, NixOS and Home Manager modules, plugins, reuse lint
 check:
     nix flake check
 
@@ -23,6 +34,6 @@ check:
 fmt:
     nix fmt
 
-# Bump the flake inputs
+# Bump the flake inputs (the plugins are update-plugins)
 update:
     nix flake update

@@ -39,7 +39,7 @@
   module ? null,
   # Steel plugins: derivations whose output is the cog directory (see
   # mkSteelPlugin), optionally with a `native` output or attribute holding
-  # lib/*.so.
+  # lib/*.so. Their `dependencies` come along automatically.
   plugins ? [ ],
   # name -> TOML attrset or path, like Home Manager's programs.helix.themes.
   themes ? { },
@@ -53,6 +53,7 @@
 
 let
   toml = formats.toml { };
+  allPlugins = import ./closure.nix plugins;
 
   toFile =
     name: value:
@@ -72,10 +73,10 @@ let
     map (plugin: {
       name = cogName plugin;
       path = plugin;
-    }) plugins
+    }) allPlugins
   );
 
-  nativeLibs = lib.filter (x: x != null) (map nativeOf plugins);
+  nativeLibs = lib.filter (x: x != null) (map nativeOf allPlugins);
   native = symlinkJoin {
     name = "steel-native";
     paths = nativeLibs;
@@ -163,7 +164,8 @@ symlinkJoin {
     makeWrapper ${lib.getExe' base "hx"} $out/bin/hx ${wrapperArgs}
   '';
   passthru = {
-    inherit package plugins cogs;
+    inherit package cogs;
+    plugins = allPlugins;
     steelConfig = if hasSteelConfig then steelConfig else null;
     unwrapped = base;
   };

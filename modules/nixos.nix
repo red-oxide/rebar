@@ -63,8 +63,9 @@ in
       type = lib.types.listOf lib.types.package;
       default = [ ];
       description = ''
-        Steel plugins, made with `mkSteelPlugin` (or from helix-plugins-nix).
-        They still need a `require` in `init`.
+        Steel plugins: `steelPlugins.*` from this flake, or your own made with
+        `mkSteelPlugin`. Their dependencies come along. Each still needs a
+        `require` in `init`.
       '';
     };
 
