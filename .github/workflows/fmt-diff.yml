@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
+# SPDX-License-Identifier: MIT
+
+# Temporary: print what treefmt would change. Removed before merging.
+name: fmt-diff
+on: pull_request
+jobs:
+  fmt-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
+        with:
+          name: red-oxide
+      - run: nix fmt -- --no-cache || true
+      - run: git diff
+      - run: nix develop --command true || true
