@@ -10,6 +10,9 @@ SPDX-License-Identifier: MIT
 - `lib/wrap.nix`: `wrapHelix`; `lib/plugin.nix`: `mkSteelPlugin`
 - `modules/`: NixOS and Home Manager modules, both `programs.rebar`
 - `nix/`: flake parts, loaded through devfmt's `mkFlake` and `importTree`
+- `.tack/`: every pin (the flake has no inputs). `pins.toml` is ours;
+  `default.nix` and `pins.lock.json` are written by tack, don't edit them
+- `lib/steel-plugins.nix`: `steelPlugins`, from the `plugins` group
 
 ## Rules
 
@@ -19,4 +22,6 @@ SPDX-License-Identifier: MIT
 - Checks must not build steelix; test against the stand-in `hx` in
   `nix/checks.nix`.
 - Formatting fixes go in red-oxide/devfmt, not per-repo overrides.
+- Add and move pins with `tack add` / `tack update`, never by adding flake
+  inputs.
 - Every file needs an SPDX header (or an entry in REUSE.toml).

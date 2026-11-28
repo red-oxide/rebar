@@ -9,7 +9,7 @@ version = 1
 [[annotations]]
 SPDX-FileCopyrightText  = "2026 Chris Palmer <chris@red-oxide.org>"
 SPDX-License-Identifier = "MIT"
-path                    = ["flake.lock", ".tack/pins.lock.json"]
+path                    = [".tack/pins.lock.json"]
 
 [[annotations]]
 SPDX-FileCopyrightText  = "2026 Chris Palmer <chris@red-oxide.org>"

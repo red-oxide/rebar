@@ -14,7 +14,7 @@ gh = "github:{path}"
 # all_follow maps input names at every depth to the top-level pin they follow
 # opt out per-input with exclude_follow, scope with flake: or tack:
 [all_follow]
-# nixpkgs = "nixpkgs"
+nixpkgs = "nixpkgs"
 # nixpkgs = ["nixpkgs-stable", "nixpkgs-unstable"]
 
 # recursively omit selected upstream inputs from every top-level pin
@@ -28,9 +28,11 @@ gh = "github:{path}"
 # alice = "ssh-ed25519 AAAA..."
 
 # default fetch_mode for fetch pins ("eval" or "build")
-# Every pin here is a plugin's source tree (no flake evaluation).
+# Pins are flakes unless they say otherwise; the plugins are plain source
+# trees (see [groups.plugins]).
+# recomposable: a tack project pinning rebar may override these pins.
 [tack]
-type = "fetch"
+recomposable = true
 
 # inputs.<name> fields
 #   url             required, shorturl ok, ?rev=<sha> pins an exact commit
@@ -60,18 +62,39 @@ type = "fetch"
 #                   asset that isn't a release download
 [inputs]
 
-# Steel plugins. lib/steel-plugins.nix turns each pin into a package named
-# after it, reading the cog name and dependencies from the plugin's cog.scm.
-# Only plugins with a license that lets us redistribute them go here.
+# The flake's own inputs. flake.nix passes these to devfmt's mkFlake the way
+# flake inputs would be, and [all_follow] points every nested nixpkgs
+# (devfmt's, home-manager's, tack's) at ours.
+[inputs.nixpkgs]
+url = "gh:nixos/nixpkgs/nixos-unstable"
 
-[inputs.notify]
+[inputs.devfmt]
+url = "gh:red-oxide/devfmt"
+
+# Only for checking the Home Manager module.
+[inputs.home-manager]
+url = "gh:nix-community/home-manager"
+
+# The `tack` CLI, for the dev shell.
+[inputs.tack]
+url = "gh:manic-systems/tack"
+
+# Steel plugins. lib/steel-plugins.nix turns each pin in this group into a
+# package named after it, reading the cog name and dependencies from the
+# plugin's cog.scm. Only plugins whose license lets us redistribute them go
+# here. Add one by hand as [inputs.plugins.<name>], then `tack update <name>`
+# (`tack add` can't put a pin in a group).
+[groups.plugins]
+type = "fetch"
+
+[inputs.plugins.notify]
 url = "gh:chuwy/notify.hx"
 
-[inputs.oil]
+[inputs.plugins.oil]
 url = "gh:Ra77a3l3-jar/oil.hx"
 
-[inputs.smooth-scroll]
+[inputs.plugins.smooth-scroll]
 url = "gh:thomasschafer/smooth-scroll.hx"
 
-[inputs.showkeys]
+[inputs.plugins.showkeys]
 url = "gh:HeitorAugustoLN/showkeys.hx"

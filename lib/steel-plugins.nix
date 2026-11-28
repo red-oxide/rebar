@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
 # SPDX-License-Identifier: MIT
 
-# steelPlugins: one package per pin in ../.tack/pins.toml.
+# steelPlugins: one package per pin in the `plugins` group of
+# ../.tack/pins.toml.
 # Import this with lib and mkSteelPlugin; nix/lib.nix does.
 #
-# The sources come from tack (`tack update` moves them, `tack add` adds one);
+# The sources come from tack (`tack update plugins` moves them);
 # everything else is read from each plugin's own cog.scm, so adding a plugin
 # is usually just a pin:
 #   - the cog name, from `(define package-name '...)`
@@ -18,7 +19,8 @@
 { lib, mkSteelPlugin }:
 let
   pins = import ../.tack;
-  names = lib.filter (n: !(lib.hasPrefix "_" n) && n != "__functor") (builtins.attrNames pins);
+  # The pins in the `plugins` group; the rest are the flake's own inputs.
+  names = builtins.attrNames (builtins.fromTOML (builtins.readFile ../.tack/pins.toml)).inputs.plugins;
 
   extra = {
     notify.meta.description = "Notifications for Helix";

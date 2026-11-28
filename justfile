@@ -22,10 +22,6 @@ example:
 plugins:
     nix eval .#legacyPackages.{{ system }}.steelPlugins --apply 'ps: builtins.mapAttrs (_: p: p.name) ps'
 
-# Update the plugin pins: all, or the ones named
-update-plugins *names:
-    {{ dev }}tack update {{ names }}
-
 # Run the flake checks: wrapper, NixOS and Home Manager modules, plugins, reuse lint
 check:
     nix flake check
@@ -34,6 +30,6 @@ check:
 fmt:
     nix fmt
 
-# Bump the flake inputs (the plugins are update-plugins)
-update:
-    nix flake update
+# Update the pins (tack): all, or the pins and groups named, like `plugins`
+update *names:
+    {{ dev }}tack update {{ names }}

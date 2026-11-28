@@ -25,11 +25,15 @@ Nothing here is tied to the fork. Every option takes "a Helix built with the
 ## Inputs
 
 ```nix
-inputs.rebar = {
-  url = "github:red-oxide/rebar";
-  inputs.nixpkgs.follows = "nixpkgs";
-};
+inputs.rebar.url = "github:red-oxide/rebar";
 ```
+
+rebar has no flake inputs of its own: nixpkgs, devfmt, home-manager, tack and
+the plugins are all pinned with [tack](https://github.com/manic-systems/tack)
+in `.tack/`. You don't need tack to use it, and there's nothing to `follows`:
+the modules, the overlay and `lib.*` build with your `pkgs`, so rebar's own
+nixpkgs is only fetched if you use its `packages` or `legacyPackages`
+directly. A tack project that pins rebar can override its pins.
 
 ## Home Manager
 
@@ -40,7 +44,9 @@ adds the Steel parts and sets `programs.helix.package`.
 ```nix
 { inputs, pkgs, ... }:
 let
-  steelPlugins = inputs.rebar.legacyPackages.${pkgs.stdenv.hostPlatform.system}.steelPlugins;
+  # Built with your pkgs. (legacyPackages.<system>.steelPlugins would use
+  # rebar's own nixpkgs.)
+  steelPlugins = inputs.rebar.lib.steelPlugins pkgs;
 in
 {
   imports = [ inputs.rebar.homeManagerModules.default ];
@@ -82,7 +88,7 @@ into the wrapper, so it works for every user:
     defaultEditor = true;
     settings.theme = "base16_transparent";
     init = ./helix/init.scm;
-    plugins = with inputs.rebar.legacyPackages.${pkgs.stdenv.hostPlatform.system}.steelPlugins; [
+    plugins = with inputs.rebar.lib.steelPlugins pkgs; [
       smooth-scroll
       showkeys
     ];
@@ -120,7 +126,7 @@ starts plain steelix.
 
 ## Plugins
 
-`steelPlugins` holds every plugin pinned in `.tack/pins.toml`:
+`steelPlugins` holds every pin in the `plugins` group of `.tack/pins.toml`:
 
 | Package         | Upstream                                   | `require`                         |
 | --------------- | ------------------------------------------ | --------------------------------- |
@@ -137,10 +143,16 @@ starts plain steelix.
 Also available as `pkgs.steelPlugins` through `overlays.default`, and as
 `lib.steelPlugins pkgs`.
 
-**Adding one** is usually just a pin:
+**Adding one** is usually just a pin, added by hand to the `plugins` group
+(`tack add` can't put a pin in a group):
+
+```toml
+[inputs.plugins.zen-mode]
+url = "gh:notnmeyer/zen-mode.hx"
+```
 
 ```fish
-tack add zen-mode gh:notnmeyer/zen-mode.hx
+tack update zen-mode
 just plugins   # check it packages
 ```
 
@@ -151,8 +163,8 @@ a description or a native library, goes in `extra` in `lib/steel-plugins.nix`.
 Only add plugins whose license lets them be redistributed; a repo with no
 license isn't.
 
-**Updating** is `tack update` (all) or `tack update oil` (one). The
-`Update plugins` workflow does it daily, separately from the flake lock.
+**Updating** is `tack update plugins` (all plugins) or `tack update oil`
+(one). The `Update pins` workflow runs `tack update` for every pin daily.
 `tack` is in the dev shell.
 
 **Your own plugins**, outside this set, use `mkSteelPlugin`:
@@ -199,6 +211,7 @@ Things to know then:
 ```sh
 just check   # wrapper (against a stand-in hx), both modules, plugins, reuse lint
 just plugins # evaluate every plugin package
+just update  # tack update: every pin, or `just update oil`
 just fmt
 ```
 

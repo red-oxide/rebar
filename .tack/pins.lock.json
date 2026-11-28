@@ -1,9 +1,49 @@
 {
   "$declared": {
+    "nixpkgs": "gh:nixos/nixpkgs/nixos-unstable",
+    "devfmt": "gh:red-oxide/devfmt",
+    "home-manager": "gh:nix-community/home-manager",
+    "tack": "gh:manic-systems/tack",
     "notify": "gh:chuwy/notify.hx",
     "oil": "gh:Ra77a3l3-jar/oil.hx",
     "smooth-scroll": "gh:thomasschafer/smooth-scroll.hx",
     "showkeys": "gh:HeitorAugustoLN/showkeys.hx"
+  },
+  "nixpkgs": {
+    "type": "github",
+    "owner": "nixos",
+    "repo": "nixpkgs",
+    "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+    "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+    "lastModified": 1795234589,
+    "public": true
+  },
+  "devfmt": {
+    "type": "github",
+    "owner": "red-oxide",
+    "repo": "devfmt",
+    "rev": "cc00de59e32642f43510ac1f31ce8169cee4544e",
+    "narHash": "sha256-rnoUuzo9o5V+arFWNK0yQFuASwozFkEJxlhc/G0cTBs=",
+    "lastModified": 1795789330,
+    "public": true
+  },
+  "home-manager": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "home-manager",
+    "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+    "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+    "lastModified": 1795827905,
+    "public": true
+  },
+  "tack": {
+    "type": "github",
+    "owner": "manic-systems",
+    "repo": "tack",
+    "rev": "673997981720feebb3870645932b6cfe6657db9f",
+    "narHash": "sha256-iRVnAKvQh5vC76QppovlxTklJf98EA+GYEY91loasy4=",
+    "lastModified": 1795748364,
+    "public": true
   },
   "notify": {
     "type": "github",
