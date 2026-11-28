@@ -147,7 +147,7 @@ let
   base = if themes != { } then unwrapped else package;
 in
 assert lib.assertMsg (themes == { } || canAddRuntime) ''
-  wrapSteelix: `themes` needs a package that exposes `unwrapped` and `runtime`
+  wrapHelix: `themes` needs a package that exposes `unwrapped` and `runtime`
   (as nixpkgs' steelix does), since its own wrapper overrides HELIX_RUNTIME.
   Put the themes in ~/.config/helix/themes instead (the Home Manager module
   does this).

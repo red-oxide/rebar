@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
 # SPDX-License-Identifier: MIT
 
-# programs.steelix: Steel on top of Home Manager's programs.helix.
+# programs.rebar: Steel on top of Home Manager's programs.helix.
 #
 # Home Manager already handles config.toml, languages.toml, themes and
 # extraPackages through programs.helix.*, so this module only adds what Steel
@@ -9,7 +9,7 @@
 # native libraries in $STEEL_HOME/native), and STEEL_HOME itself. The package
 # is installed unwrapped, so `forge pkg install` keeps working alongside.
 #
-# It lives under programs.steelix rather than programs.helix.steel so it can't
+# It lives under programs.rebar rather than programs.helix.steel so it can't
 # collide with Steel options Home Manager may add itself.
 {
   config,
@@ -18,7 +18,7 @@
   ...
 }:
 let
-  cfg = config.programs.steelix;
+  cfg = config.programs.rebar;
   scm = lib.types.nullOr (lib.types.either lib.types.lines lib.types.path);
 
   cogName = plugin: plugin.cogName or plugin.passthru.cogName or (lib.getName plugin);
@@ -32,7 +32,7 @@ let
   scmFile = value: if builtins.isPath value || lib.isStorePath value then { source = value; } else { text = value; };
 in
 {
-  options.programs.steelix = {
+  options.programs.rebar = {
     enable = lib.mkEnableOption "Steel plugins for Helix (sets up programs.helix too)";
 
     package = lib.mkPackageOption pkgs "steelix" {
@@ -84,7 +84,7 @@ in
     assertions = [
       {
         assertion = cfg.plugins == [ ] || relHome != null;
-        message = "programs.steelix.steelHome must be under the home directory to link plugins into it.";
+        message = "programs.rebar.steelHome must be under the home directory to link plugins into it.";
       }
     ];
 

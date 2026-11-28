@@ -7,8 +7,8 @@ SPDX-License-Identifier: MIT
 
 ## Layout
 
-- `lib/wrap.nix`: `wrapSteelix`; `lib/plugin.nix`: `mkSteelPlugin`
-- `modules/`: NixOS and Home Manager modules, both `programs.steelix`
+- `lib/wrap.nix`: `wrapHelix`; `lib/plugin.nix`: `mkSteelPlugin`
+- `modules/`: NixOS and Home Manager modules, both `programs.rebar`
 - `nix/`: flake parts, loaded through devfmt's `mkFlake` and `importTree`
 
 ## Rules

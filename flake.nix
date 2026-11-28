@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 {
-  description = "Steel-enabled Helix (steelix) for Nix: a config wrapper, a plugin builder, and NixOS and Home Manager modules";
+  description = "rebar: Steel plugins and config for Helix on Nix (a wrapper, a plugin builder, NixOS and Home Manager modules)";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";

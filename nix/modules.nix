@@ -6,12 +6,12 @@
 _: {
   flake = {
     nixosModules = rec {
-      steelix = ../modules/nixos.nix;
-      default = steelix;
+      rebar = ../modules/nixos.nix;
+      default = rebar;
     };
     homeManagerModules = rec {
-      steelix = ../modules/home-manager.nix;
-      default = steelix;
+      rebar = ../modules/home-manager.nix;
+      default = rebar;
     };
   };
 }

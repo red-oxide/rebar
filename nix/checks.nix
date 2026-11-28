@@ -14,7 +14,7 @@
       ...
     }:
     let
-      inherit (config.legacyPackages) wrapSteelix mkSteelPlugin;
+      inherit (config.legacyPackages) wrapHelix mkSteelPlugin;
 
       # Looks like nixpkgs' steelix: an outer package plus passthru.unwrapped
       # and passthru.runtime.
@@ -45,7 +45,7 @@
         native = fakeNative;
       };
 
-      wrapped = wrapSteelix {
+      wrapped = wrapHelix {
         package = fakeHelix;
         settings.editor.line-number = "relative";
         init = ''(require "demo/demo.scm")'';
@@ -62,7 +62,7 @@
           {
             boot.isContainer = true;
             system.stateVersion = "26.05";
-            programs.steelix = {
+            programs.rebar = {
               enable = true;
               package = fakeHelix;
               defaultEditor = true;
@@ -83,7 +83,7 @@
               homeDirectory = "/home/chris";
               stateVersion = "26.05";
             };
-            programs.steelix = {
+            programs.rebar = {
               enable = true;
               package = fakeHelix;
               init = ''(require "demo/demo.scm")'';
@@ -96,7 +96,7 @@
     in
     {
       checks = {
-        wrapper = pkgs.runCommand "steelix-wrapper-check" { } ''
+        wrapper = pkgs.runCommand "rebar-wrapper-check" { } ''
           export HOME=$TMPDIR
           out_=$(${lib.getExe wrapped} file.nix)
           echo "$out_"
@@ -123,18 +123,18 @@
         '';
 
         # Without themes the outer package is wrapped as is.
-        wrapper-minimal = pkgs.runCommand "steelix-wrapper-minimal-check" { } ''
-          out_=$(${lib.getExe (wrapSteelix { package = fakeHelix; })})
+        wrapper-minimal = pkgs.runCommand "rebar-wrapper-minimal-check" { } ''
+          out_=$(${lib.getExe (wrapHelix { package = fakeHelix; })})
           echo "$out_" | grep -q "^args: $"
           echo "$out_" | grep -q "^HELIX_STEEL_CONFIG=$"
           touch $out
         '';
 
         nixos =
-          assert lib.elem nixos.config.programs.steelix.finalPackage nixos.config.environment.systemPackages;
+          assert lib.elem nixos.config.programs.rebar.finalPackage nixos.config.environment.systemPackages;
           assert nixos.config.environment.variables.EDITOR == "hx";
-          pkgs.runCommand "steelix-nixos-check" { } ''
-            grep -q HELIX_STEEL_CONFIG ${nixos.config.programs.steelix.finalPackage}/bin/hx
+          pkgs.runCommand "rebar-nixos-check" { } ''
+            grep -q HELIX_STEEL_CONFIG ${nixos.config.programs.rebar.finalPackage}/bin/hx
             touch $out
           '';
 
@@ -146,9 +146,9 @@
           assert lib.hasInfix (builtins.unsafeDiscardStringContext "${fakeNative}/lib") (
             builtins.unsafeDiscardStringContext hm.home.activation.steelNative.data
           );
-          pkgs.runCommand "steelix-home-manager-check" { } "touch $out";
+          pkgs.runCommand "rebar-home-manager-check" { } "touch $out";
 
-        reuse = pkgs.runCommand "steelix-reuse-lint" { nativeBuildInputs = [ pkgs.reuse ]; } ''
+        reuse = pkgs.runCommand "rebar-reuse-lint" { nativeBuildInputs = [ pkgs.reuse ]; } ''
           cd ${self}
           reuse lint
           touch $out

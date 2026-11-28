@@ -3,17 +3,17 @@ SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
 SPDX-License-Identifier: MIT
 -->
 
-# steelix-flake
+# rebar
 
 Declarative [Steel](https://github.com/mattwparas/steel) plugins and config
 for Helix on Nix. nixpkgs already builds the Steel fork as `pkgs.steelix`;
 this flake adds what's missing around it:
 
-- **`wrapSteelix`**: an `hx` with its config.toml, init.scm, helix.scm,
+- **`wrapHelix`**: an `hx` with its config.toml, init.scm, helix.scm,
   plugins, themes and language servers baked in from the store.
 - **`mkSteelPlugin`**: packages a Steel cog (and an optional native library).
-- **NixOS module** `programs.steelix`: the wrapped editor, system-wide.
-- **Home Manager module** `programs.steelix`: Steel on top of
+- **NixOS module** `programs.rebar`: the wrapped editor, system-wide.
+- **Home Manager module** `programs.rebar`: Steel on top of
   `programs.helix`, writing real files in `~/.config/helix` and `$STEEL_HOME`.
 
 Nothing here is tied to the fork. Every option takes "a Helix built with the
@@ -23,8 +23,8 @@ Nothing here is tied to the fork. Every option takes "a Helix built with the
 ## Inputs
 
 ```nix
-inputs.steelix = {
-  url = "github:red-oxide/steelix-flake";
+inputs.rebar = {
+  url = "github:red-oxide/rebar";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```
@@ -32,22 +32,22 @@ inputs.steelix = {
 ## Home Manager
 
 The usual choice for a personal machine. `programs.helix.*` still does
-config.toml, languages.toml, themes and `extraPackages`; `programs.steelix`
+config.toml, languages.toml, themes and `extraPackages`; `programs.rebar`
 adds the Steel parts and sets `programs.helix.package`.
 
 ```nix
 { inputs, pkgs, ... }:
 let
-  inherit (inputs.steelix.lib) mkSteelPlugin;
+  inherit (inputs.rebar.lib) mkSteelPlugin;
   oil = mkSteelPlugin pkgs {
     pname = "oil";
     src = pkgs.fetchFromGitHub { owner = "…"; repo = "oil.hx"; rev = "…"; hash = "…"; };
   };
 in
 {
-  imports = [ inputs.steelix.homeManagerModules.default ];
+  imports = [ inputs.rebar.homeManagerModules.default ];
 
-  programs.steelix = {
+  programs.rebar = {
     enable = true;
     plugins = [ oil ];
     init = ''
@@ -77,9 +77,9 @@ into the wrapper, so it works for every user:
 ```nix
 { inputs, pkgs, ... }:
 {
-  imports = [ inputs.steelix.nixosModules.default ];
+  imports = [ inputs.rebar.nixosModules.default ];
 
-  programs.steelix = {
+  programs.rebar = {
     enable = true;
     defaultEditor = true;
     settings.theme = "base16_transparent";
@@ -107,14 +107,14 @@ variable to point elsewhere. Use the Home Manager module for that.
 ## Just the wrapper
 
 ```nix
-inputs.steelix.lib.wrapSteelix pkgs {
+inputs.rebar.lib.wrapHelix pkgs {
   init = ''(require "oil/oil.scm")'';
   plugins = [ oil ];
 }
 ```
 
-Also available as `pkgs.wrapSteelix` through `overlays.default`, and as
-`legacyPackages.<system>.wrapSteelix`. `nix run github:red-oxide/steelix-flake`
+Also available as `pkgs.wrapHelix` through `overlays.default`, and as
+`legacyPackages.<system>.wrapHelix`. `nix run github:red-oxide/rebar`
 starts plain steelix.
 
 ## Plugins
@@ -141,8 +141,8 @@ can go straight into `plugins`.
 When Steel is merged into Helix, switch the package and keep everything else:
 
 ```nix
-programs.steelix.package = pkgs.helix;   # either module
-wrapSteelix pkgs { package = pkgs.helix; … };
+programs.rebar.package = pkgs.helix;   # either module
+wrapHelix pkgs { package = pkgs.helix; … };
 ```
 
 Things to know then:
@@ -156,9 +156,9 @@ Things to know then:
   package doesn't, the wrapper stops with an error telling you so, and
   Home Manager's `programs.helix.themes` keeps working regardless.
 - If Home Manager grows its own Steel options, they'll be under
-  `programs.helix`; these stay under `programs.steelix`, so nothing collides
+  `programs.helix`; these stay under `programs.rebar`, so nothing collides
   and you can move over at your own pace.
-- After that, the project's name is the only thing left that says "steelix".
+- rebar's own name never mentions the fork, so nothing needs renaming.
 
 ## Development
 

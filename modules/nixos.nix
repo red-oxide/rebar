@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
 # SPDX-License-Identifier: MIT
 
-# programs.steelix: a system-wide, wrapped Steel-enabled Helix.
+# programs.rebar: a system-wide, wrapped Steel-enabled Helix.
 #
 # Everything is baked into the wrapper (see ../lib/wrap.nix), so it works for
 # every user without touching their home directory. Per-user configuration
@@ -14,12 +14,12 @@
   ...
 }:
 let
-  cfg = config.programs.steelix;
+  cfg = config.programs.rebar;
   toml = pkgs.formats.toml { };
   scm = lib.types.nullOr (lib.types.either lib.types.lines lib.types.path);
 in
 {
-  options.programs.steelix = {
+  options.programs.rebar = {
     enable = lib.mkEnableOption "Helix with Steel plugins";
 
     package = lib.mkPackageOption pkgs "steelix" {
@@ -105,7 +105,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    programs.steelix.finalPackage = pkgs.callPackage ../lib/wrap.nix { } {
+    programs.rebar.finalPackage = pkgs.callPackage ../lib/wrap.nix { } {
       inherit (cfg)
         package
         settings

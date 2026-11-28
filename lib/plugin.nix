@@ -4,7 +4,7 @@
 # Packages a Steel plugin (a "cog") from its source tree.
 #
 # The output is the cog directory itself, the same thing `forge pkg install`
-# puts in $STEEL_HOME/cogs/<cogName>, so wrapSteelix and the modules can link
+# puts in $STEEL_HOME/cogs/<cogName>, so wrapHelix and the modules can link
 # it anywhere. A plugin with a native Rust library passes the built library as
 # `native`; it must contain lib/<name>.so (or .dylib) named as the cog's
 # `#%require-dylib` expects.

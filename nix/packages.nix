@@ -9,7 +9,7 @@ _: {
     {
       packages = {
         default = pkgs.steelix;
-        example = config.legacyPackages.wrapSteelix {
+        example = config.legacyPackages.wrapHelix {
           settings.editor.line-number = "relative";
           init = ''
             (require "helix/editor.scm")
