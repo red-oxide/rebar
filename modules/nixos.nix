@@ -1,0 +1,128 @@
+# SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
+# SPDX-License-Identifier: MIT
+
+# programs.steelix: a system-wide, wrapped Steel-enabled Helix.
+#
+# Everything is baked into the wrapper (see ../lib/wrap.nix), so it works for
+# every user without touching their home directory. Per-user configuration
+# still works for whatever is left unset here. For languages.toml, which
+# Helix only reads from ~/.config/helix, use the Home Manager module.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.programs.steelix;
+  toml = pkgs.formats.toml { };
+  scm = lib.types.nullOr (lib.types.either lib.types.lines lib.types.path);
+in
+{
+  options.programs.steelix = {
+    enable = lib.mkEnableOption "Helix with Steel plugins";
+
+    package = lib.mkPackageOption pkgs "steelix" {
+      extraDescription = ''
+        Any Helix built with the `steel` feature works. When Steel is in
+        upstream Helix, set this to `pkgs.helix`.
+      '';
+    };
+
+    settings = lib.mkOption {
+      inherit (toml) type;
+      default = { };
+      example = {
+        theme = "base16_transparent";
+        editor.line-number = "relative";
+      };
+      description = ''
+        config.toml, passed with `--config`. When set, users' own
+        ~/.config/helix/config.toml is ignored; leave it empty to keep theirs.
+      '';
+    };
+
+    init = lib.mkOption {
+      type = scm;
+      default = null;
+      example = ''(require "oil/oil.scm")'';
+      description = ''
+        init.scm, run on start with access to the editor. Setting this or
+        `module` points HELIX_STEEL_CONFIG at the store, so users' own
+        init.scm/helix.scm and workspace .helix/*.scm are ignored.
+      '';
+    };
+
+    module = lib.mkOption {
+      type = scm;
+      default = null;
+      description = "helix.scm, whose `provide`d functions become typable commands.";
+    };
+
+    plugins = lib.mkOption {
+      type = lib.types.listOf lib.types.package;
+      default = [ ];
+      description = ''
+        Steel plugins, made with `mkSteelPlugin` (or from helix-plugins-nix).
+        They still need a `require` in `init`.
+      '';
+    };
+
+    themes = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.either toml.type lib.types.path);
+      default = { };
+      description = "Extra themes, by name.";
+    };
+
+    extraPackages = lib.mkOption {
+      type = lib.types.listOf lib.types.package;
+      default = [ ];
+      example = lib.literalExpression "[ pkgs.nil pkgs.rust-analyzer ]";
+      description = "Language servers and other tools put on hx's PATH.";
+    };
+
+    steelHome = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "$HOME/.local/share/steel";
+      description = ''
+        Default STEEL_HOME (must be writable; Helix generates files there).
+        Shell variables are expanded at launch. null leaves Steel's default.
+      '';
+    };
+
+    defaultEditor = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Make hx the default EDITOR and VISUAL.";
+    };
+
+    finalPackage = lib.mkOption {
+      type = lib.types.package;
+      readOnly = true;
+      description = "The wrapped package that gets installed.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    programs.steelix.finalPackage = pkgs.callPackage ../lib/wrap.nix { } {
+      inherit (cfg)
+        package
+        settings
+        init
+        module
+        plugins
+        themes
+        extraPackages
+        steelHome
+        ;
+    };
+
+    environment.systemPackages = [ cfg.finalPackage ];
+
+    environment.variables = lib.mkIf cfg.defaultEditor {
+      EDITOR = lib.mkOverride 900 "hx";
+      VISUAL = lib.mkOverride 900 "hx";
+    };
+  };
+}
