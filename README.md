@@ -131,11 +131,17 @@ plain steelix.
 `steelPlugins` holds every pin in the `plugins` group of `.tack/pins.toml`:
 
 | Package | Upstream | `require` |
-| --------------- | ---------------------------------------- | --------------------------------- |
+| --------------- | ---------------------------------------- | --------------------------------------------------- |
+| `forest` | [Ra77a3l3-jar/forest.hx][forest] | `forest/forest.scm` (pulls in `notify` and `glyph`) |
+| `glyph` | [Ra77a3l3-jar/glyph.hx][glyph] | a library for other plugins |
 | `notify` | [chuwy/notify.hx][notify] | `notify/notify.scm` |
 | `oil` | [Ra77a3l3-jar/oil.hx][oil] | `oil/oil.scm` (pulls in `notify`) |
-| `smooth-scroll` | [thomasschafer/smooth-scroll.hx][scroll] | `smooth-scroll/smooth-scroll.scm` |
+| `scopeline` | [Ra77a3l3-jar/scopeline.hx][scopeline] | `scopeline/scopeline.scm` (pulls in `glyph`) |
 | `showkeys` | [HeitorAugustoLN/showkeys.hx][showkeys] | `showkeys/showkeys.scm` |
+| `smooth-scroll` | [thomasschafer/smooth-scroll.hx][scroll] | `smooth-scroll/smooth-scroll.scm` |
+
+forest, glyph and scopeline follow their release tags (`tag = "{version}"` in
+the pin) and are versioned by them; the others follow their default branch.
 
 Also available as `pkgs.steelPlugins` through `overlays.default`, and as
 `lib.steelPlugins pkgs`.
@@ -214,7 +220,10 @@ just fmt
 The checks never build steelix: the wrapper is tested against a fake `hx` that
 prints the arguments and environment it receives.
 
+[forest]: https://github.com/Ra77a3l3-jar/forest.hx
+[glyph]: https://github.com/Ra77a3l3-jar/glyph.hx
 [notify]: https://github.com/chuwy/notify.hx
 [oil]: https://github.com/Ra77a3l3-jar/oil.hx
+[scopeline]: https://github.com/Ra77a3l3-jar/scopeline.hx
 [scroll]: https://github.com/thomasschafer/smooth-scroll.hx
 [showkeys]: https://github.com/HeitorAugustoLN/showkeys.hx

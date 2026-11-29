@@ -87,14 +87,26 @@ url = "gh:manic-systems/tack"
 [groups.plugins]
 type = "fetch"
 
+[inputs.plugins.forest]
+tag = "{version}"
+url = "gh:Ra77a3l3-jar/forest.hx"
+
+[inputs.plugins.glyph]
+tag = "{version}"
+url = "gh:Ra77a3l3-jar/glyph.hx"
+
 [inputs.plugins.notify]
 url = "gh:chuwy/notify.hx"
 
 [inputs.plugins.oil]
 url = "gh:Ra77a3l3-jar/oil.hx"
 
-[inputs.plugins.smooth-scroll]
-url = "gh:thomasschafer/smooth-scroll.hx"
+[inputs.plugins.scopeline]
+tag = "{version}"
+url = "gh:Ra77a3l3-jar/scopeline.hx"
 
 [inputs.plugins.showkeys]
 url = "gh:HeitorAugustoLN/showkeys.hx"
+
+[inputs.plugins.smooth-scroll]
+url = "gh:thomasschafer/smooth-scroll.hx"
