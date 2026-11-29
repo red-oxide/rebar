@@ -7,7 +7,10 @@
     "notify": "gh:chuwy/notify.hx",
     "oil": "gh:Ra77a3l3-jar/oil.hx",
     "smooth-scroll": "gh:thomasschafer/smooth-scroll.hx",
-    "showkeys": "gh:HeitorAugustoLN/showkeys.hx"
+    "showkeys": "gh:HeitorAugustoLN/showkeys.hx",
+    "forest": "gh:Ra77a3l3-jar/forest.hx",
+    "glyph": "gh:Ra77a3l3-jar/glyph.hx",
+    "scopeline": "gh:Ra77a3l3-jar/scopeline.hx"
   },
   "nixpkgs": {
     "type": "github",
@@ -80,5 +83,38 @@
     "narHash": "sha256-9oLpZKJ6ZStwr4ijRI2XlUP8fvlR2Boy3qVPW4+YIgQ=",
     "lastModified": 1758398598,
     "public": true
+  },
+  "forest": {
+    "type": "github",
+    "owner": "Ra77a3l3-jar",
+    "repo": "forest.hx",
+    "rev": "c978d6b1ac8c873a3f354ec72d7ded5d2819adf4",
+    "narHash": "sha256-/+opHMn5bggcTbzDvqZ4jNJxZwHXNjpv9e2sEmcLIgY=",
+    "lastModified": 1788010519,
+    "public": true,
+    "tag": "0.1.2",
+    "version": "0.1.2"
+  },
+  "glyph": {
+    "type": "github",
+    "owner": "Ra77a3l3-jar",
+    "repo": "glyph.hx",
+    "rev": "1e63ccbc8f17511543412c955879ba672f3f8ec1",
+    "narHash": "sha256-TpYnGqROkKfoB9G+JTjADWvMtpRJbv4NVaTqiUfW1Eg=",
+    "lastModified": 1785493362,
+    "public": true,
+    "tag": "0.2.0",
+    "version": "0.2.0"
+  },
+  "scopeline": {
+    "type": "github",
+    "owner": "Ra77a3l3-jar",
+    "repo": "scopeline.hx",
+    "rev": "40a5855ca2b67cd9bc8f00fc9fbf232a00a89d0c",
+    "narHash": "sha256-ZX1y7FPBCAGCULWxHdjF5mupGg/bx7KwTNAhqYwIvUQ=",
+    "lastModified": 1788535798,
+    "public": true,
+    "tag": "0.3.0",
+    "version": "0.3.0"
   }
 }

@@ -23,8 +23,11 @@ let
   names = builtins.attrNames (fromTOML (builtins.readFile ../.tack/pins.toml)).inputs.plugins;
 
   extra = {
+    forest.meta.description = "File tree explorer";
+    glyph.meta.description = "Nerd Font icons and colors for other plugins";
     notify.meta.description = "Notifications for Helix";
     oil.meta.description = "Edit the file system like a buffer";
+    scopeline.meta.description = "Breadcrumb bar of the scopes around the cursor";
     smooth-scroll.meta.description = "Smooth scrolling";
     showkeys.meta.description = "Show pressed keys on screen";
   };
@@ -64,7 +67,8 @@ let
         mkSteelPlugin (
           lib.recursiveUpdate {
             pname = name;
-            version = "0-unstable-${dateString meta.lastModified}";
+            # A pin that follows tags has its version; others go by date.
+            version = meta.version or "0-unstable-${dateString meta.lastModified}";
             inherit src;
             cogName = if cog.cogName != null then cog.cogName else name;
             dependencies = map (
