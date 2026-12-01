@@ -16,9 +16,9 @@
     "type": "github",
     "owner": "red-oxide",
     "repo": "devfmt",
-    "rev": "c277ae1431e7ad2e8c8f86d26f159f29fb5d15c3",
-    "narHash": "sha256-MO4J3ESqRjjFD2FQKLTFaDAB+Gcn2oot9hNQmGQ8Wv0=",
-    "lastModified": 1795936211,
+    "rev": "85f279fbf79bec3200de7d8e995b27e47d324ab4",
+    "narHash": "sha256-djxYZEzX/7kQw7VltPGOMUQcqUQTcCFH5J49VN3kGKQ=",
+    "lastModified": 1796025415,
     "public": true
   },
   "forest": {
@@ -55,9 +55,9 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "home-manager",
-    "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
-    "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
-    "lastModified": 1795827905,
+    "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58",
+    "narHash": "sha256-eJpMNE/0ncEv/deNrr8wxhF4E/LZqHeDFDOkumUoR8c=",
+    "lastModified": 1796066311,
     "public": true
   },
   "nixpkgs": {
@@ -140,9 +140,9 @@
     "type": "github",
     "owner": "manic-systems",
     "repo": "tack",
-    "rev": "056d382c19034d8f17035036da280d33b684319a",
-    "narHash": "sha256-/vlKLlNee7ZIw95mWvyNkEI7vtgykACFGlujcIGhn6o=",
-    "lastModified": 1795937355,
+    "rev": "cf30607239a0d731da1dae82926d39bc5d210c60",
+    "narHash": "sha256-X7VJW0G+I2L3glAcbgDkzPgXSOMZ2KXo1Rdnm/w3ETk=",
+    "lastModified": 1796066984,
     "public": true
   }
 }
