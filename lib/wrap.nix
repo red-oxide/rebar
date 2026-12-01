@@ -13,10 +13,9 @@
 #   init, module  -> HELIX_STEEL_CONFIG=<store dir with init.scm and helix.scm>
 #   plugins       -> STEEL_SEARCH_PATHS (the .scm files), plus a symlink into
 #                    $STEEL_HOME/native for any native library, made at launch
-#   themes        -> an extra runtime dir in HELIX_RUNTIME
 #   extraPackages -> appended to PATH
-#   languages     -> XDG_CONFIG_HOME pointed at a per-user shadow of the real
-#                    one (see `shadowConfig` below)
+#   languages,    -> XDG_CONFIG_HOME pointed at a per-user shadow of the real
+#     themes         one (see `shadowConfig` below)
 {
   lib,
   symlinkJoin,
@@ -96,8 +95,21 @@ let
     }
   ];
 
-  themesDir = linkFarm "helix-themes" (
-    lib.mapAttrsToList (name: value: {
+  languagesFile =
+    if builtins.isAttrs languages && !lib.isDerivation languages then
+      toml.generate "languages.toml" languages
+    else
+      languages;
+  hasLanguages = languages != { };
+  hasThemes = themes != { };
+
+  # What goes in the shadow's helix/: languages.toml and themes/<name>.toml.
+  shadowFiles = linkFarm "helix-config" (
+    lib.optional hasLanguages {
+      name = "languages.toml";
+      path = languagesFile;
+    }
+    ++ lib.mapAttrsToList (name: value: {
       name = "themes/${name}.toml";
       path =
         if builtins.isAttrs value && !lib.isDerivation value then
@@ -107,61 +119,52 @@ let
     }) themes
   );
 
-  # nixpkgs' helix (and steelix, built on it) is itself a wrapper that *sets*
-  # HELIX_RUNTIME, which would discard ours. When the package exposes the
-  # binary it wraps, wrap that one and hand it the merged runtime.
-  unwrapped = package.unwrapped or package.passthru.unwrapped or null;
-  runtime = package.runtime or package.passthru.runtime or null;
-  canAddRuntime = unwrapped != null && runtime != null;
-  mergedRuntime = symlinkJoin {
-    name = "helix-runtime-with-themes";
-    paths = [
-      runtime
-      themesDir
-    ];
-  };
-
-  languagesFile =
-    if builtins.isAttrs languages && !lib.isDerivation languages then
-      toml.generate "languages.toml" languages
-    else
-      languages;
-  hasLanguages = languages != { };
-
-  # Helix reads languages.toml only from $XDG_CONFIG_HOME/helix: no flag or
-  # variable points elsewhere. Pointing XDG_CONFIG_HOME straight at the store
-  # would hide every other program's config from what hx starts (language
-  # servers, formatters, git), and the user's own Helix files with it. So on
-  # launch this builds a shadow of the real config dir instead: a link to
-  # each entry of it, except helix/, which is a dir of links to the user's
-  # own Helix files with languages.toml swapped for ours. It lives in
-  # $XDG_RUNTIME_DIR (else ~/.cache), and the real dir is kept in
-  # REBAR_XDG_CONFIG_HOME so an hx started from inside hx finds it again.
-  # Files a child process creates at the top of its XDG_CONFIG_HOME land in
-  # the shadow, not the real dir; files inside an existing app dir are fine.
+  # Helix reads languages.toml only from $XDG_CONFIG_HOME/helix, with no flag
+  # or variable to point elsewhere, and user themes from there too (its
+  # runtime dir is pinned by nixpkgs' own wrapper). Pointing XDG_CONFIG_HOME
+  # straight at the store would hide every other program's config from what
+  # hx starts (language servers, formatters, git), and the user's own Helix
+  # files with it. So on launch this builds a shadow of the real config dir
+  # instead: a link to each entry of it, except helix/, which is a dir of
+  # links to the user's own Helix files with ours swapped in. Themes are
+  # merged, ours winning on a clash. The shadow lives in $XDG_RUNTIME_DIR
+  # (else ~/.cache), and the real dir is kept in REBAR_XDG_CONFIG_HOME so an
+  # hx started from inside hx finds it again. Files a child process creates
+  # at the top of its XDG_CONFIG_HOME land in the shadow, not the real dir;
+  # files inside an existing app's dir are fine.
+  shadowId = builtins.substring 0 12 (
+    builtins.hashString "sha256" (builtins.unsafeDiscardStringContext "${shadowFiles}")
+  );
+  helixSkip = lib.concatStringsSep " " (
+    lib.optional hasLanguages "languages.toml" ++ lib.optional hasThemes "themes"
+  );
   shadowConfig = ''
     real="''${REBAR_XDG_CONFIG_HOME:-''${XDG_CONFIG_HOME:-$HOME/.config}}"
-    shadow="''${XDG_RUNTIME_DIR:-''${XDG_CACHE_HOME:-$HOME/.cache}}/rebar/${
-      builtins.substring 0 12 (
-        builtins.hashString "sha256" (builtins.unsafeDiscardStringContext (toString languagesFile))
-      )
-    }"
-    mkdir -p "$shadow/helix"
-    link() { if [ ! -e "$2" ] || [ -L "$2" ]; then ln -sfn "$1" "$2"; fi; }
-    for dir in "$shadow" "$shadow/helix"; do
+    shadow="''${XDG_RUNTIME_DIR:-''${XDG_CACHE_HOME:-$HOME/.cache}}/rebar/${shadowId}"
+    mkdir -p "$shadow/helix/themes"
+    for dir in "$shadow" "$shadow/helix" "$shadow/helix/themes"; do
       for l in "$dir"/* "$dir"/.[!.]*; do
         if [ -L "$l" ] && [ ! -e "$l" ]; then rm -f "$l"; fi
       done
     done
-    for e in "$real"/* "$real"/.[!.]*; do
-      [ -e "$e" ] || [ -L "$e" ] || continue
-      [ "''${e##*/}" = helix ] || link "$e" "$shadow/''${e##*/}"
-    done
-    for e in "$real"/helix/* "$real"/helix/.[!.]*; do
-      [ -e "$e" ] || [ -L "$e" ] || continue
-      [ "''${e##*/}" = languages.toml ] || link "$e" "$shadow/helix/''${e##*/}"
-    done
-    ln -sfn ${languagesFile} "$shadow/helix/languages.toml"
+    # Links each entry of $1 into $2, skipping the names after them. Real
+    # files or dirs already in the shadow are left alone.
+    rebar_link_all() {
+      from=$1 to=$2
+      shift 2
+      for e in "$from"/* "$from"/.[!.]*; do
+        [ -e "$e" ] || [ -L "$e" ] || continue
+        n=''${e##*/} skip=
+        for s in "$@"; do [ "$n" = "$s" ] && skip=1; done
+        [ -z "$skip" ] || continue
+        if [ ! -e "$to/$n" ] || [ -L "$to/$n" ]; then ln -sfn "$e" "$to/$n"; fi
+      done
+    }
+    rebar_link_all "$real" "$shadow" helix
+    rebar_link_all "$real/helix" "$shadow/helix" ${helixSkip}
+    rebar_link_all "$real/helix/themes" "$shadow/helix/themes"
+    rebar_link_all ${shadowFiles} "$shadow/helix" themes
+    rebar_link_all ${shadowFiles}/themes "$shadow/helix/themes"
     export REBAR_XDG_CONFIG_HOME="$real" XDG_CONFIG_HOME="$shadow"
   '';
 
@@ -192,37 +195,27 @@ let
     lib.optional (steelHome != null) "--run ${lib.escapeShellArg exportSteelHome}"
     ++ lib.optional hasSteelConfig "--set HELIX_STEEL_CONFIG ${steelConfig}"
     ++ lib.optional (plugins != [ ]) "--prefix STEEL_SEARCH_PATHS : ${cogs}"
-    ++ lib.optional (themes != { }) "--set HELIX_RUNTIME ${mergedRuntime}"
     ++ lib.optional (extraPackages != [ ]) "--suffix PATH : ${lib.makeBinPath extraPackages}"
     ++ lib.optional hasNative "--run ${lib.escapeShellArg linkNative}"
-    ++ lib.optional hasLanguages "--run ${lib.escapeShellArg shadowConfig}"
+    ++ lib.optional (hasLanguages || hasThemes) "--run ${lib.escapeShellArg shadowConfig}"
     ++ lib.optional (settings != { }) "--add-flags '--config ${toml.generate "config.toml" settings}'"
   );
 
-  base = if themes != { } then unwrapped else package;
 in
-assert lib.assertMsg (themes == { } || canAddRuntime) ''
-  wrapHelix: `themes` needs a package that exposes `unwrapped` and `runtime`
-  (as nixpkgs' steelix does), since its own wrapper overrides HELIX_RUNTIME.
-  Put the themes in ~/.config/helix/themes instead (the Home Manager module
-  does this).
-'';
 symlinkJoin {
   name = "${lib.getName package}-wrapped-${lib.getVersion package}";
-  # The completions, desktop file and icon come from the unwrapped package;
-  # the outer wrapper adds nothing else we need when `base` is the unwrapped one.
-  paths = [ base ];
+  paths = [ package ];
   nativeBuildInputs = [ makeWrapper ];
   postBuild = ''
     rm -f $out/bin/hx
-    makeWrapper ${lib.getExe' base "hx"} $out/bin/hx ${wrapperArgs}
+    makeWrapper ${lib.getExe' package "hx"} $out/bin/hx ${wrapperArgs}
   '';
   passthru = {
     inherit package cogs;
     plugins = allPlugins;
     steelConfig = if hasSteelConfig then steelConfig else null;
     languages = if hasLanguages then languagesFile else null;
-    unwrapped = base;
+    configFiles = if hasLanguages || hasThemes then shadowFiles else null;
   };
   meta = (package.meta or { }) // {
     mainProgram = "hx";

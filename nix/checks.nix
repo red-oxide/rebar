@@ -16,8 +16,6 @@
     let
       inherit (config.legacyPackages) wrapHelix mkSteelPlugin steelPlugins;
 
-      # Looks like nixpkgs' steelix: an outer package plus passthru.unwrapped
-      # and passthru.runtime.
       fakeUnwrapped = pkgs.writeShellScriptBin "hx" ''
         echo "args: $*"
         echo "HELIX_RUNTIME=$HELIX_RUNTIME"
@@ -28,18 +26,12 @@
         echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME"
         echo "REBAR_XDG_CONFIG_HOME=$REBAR_XDG_CONFIG_HOME"
       '';
-      fakeRuntime = pkgs.runCommand "fake-runtime" { } "mkdir -p $out/queries/nix $out/grammars";
-      fakeHelix =
-        (pkgs.symlinkJoin {
-          name = "fake-helix-1.0";
-          paths = [ fakeUnwrapped ];
-        }).overrideAttrs
-          {
-            passthru = {
-              unwrapped = fakeUnwrapped;
-              runtime = fakeRuntime;
-            };
-          };
+      # Looks like nixpkgs' helix: an outer package around the real binary.
+      # Nothing else is needed of it, so any Helix with bin/hx works.
+      fakeHelix = pkgs.symlinkJoin {
+        name = "fake-helix-1.0";
+        paths = [ fakeUnwrapped ];
+      };
 
       fakeNative = pkgs.runCommand "fake-native" { } ''
         mkdir -p $out/lib
@@ -131,10 +123,11 @@
           has "STEEL_HOME=$HOME/steel-home"
           has "PATH=.*hello"
 
-          # Themes go in a merged runtime that still has the package's own.
-          rt=$(echo "$out_" | sed -n 's/^HELIX_RUNTIME=//p')
-          test -e "$rt/themes/chesapeake.toml"
-          test -d "$rt/queries/nix"
+          # Themes go in the shadow config dir; the runtime is left alone.
+          has "^HELIX_RUNTIME=$"
+          shadow=$(echo "$out_" | sed -n 's/^XDG_CONFIG_HOME=//p')
+          grep -q base16_default "$shadow/helix/themes/chesapeake.toml"
+          test ! -e "$shadow/helix/languages.toml"
 
           # Native libraries are linked into STEEL_HOME on launch.
           test -L "$HOME/steel-home/native/libdemo.so"
@@ -150,6 +143,7 @@
           echo user > $HOME/.config/git/config
           echo mine > $HOME/.config/helix/config.toml
           echo theirs > $HOME/.config/helix/languages.toml
+          mkdir $HOME/.config/helix/themes && echo t > $HOME/.config/helix/themes/mine.toml
           out_=$(${lib.getExe withLanguages})
           echo "$out_"
           shadow=$(echo "$out_" | sed -n 's/^XDG_CONFIG_HOME=//p')
@@ -158,6 +152,7 @@
           grep -q 'auto-format = true' "$shadow/helix/languages.toml"
           test "$(cat "$shadow/git/config")" = user
           test "$(cat "$shadow/helix/config.toml")" = mine
+          test "$(cat "$shadow/helix/themes/mine.toml")" = t
           test "$(cat $HOME/.config/helix/languages.toml)" = theirs
 
           # Nested: still the real dir, and removed files drop out.
@@ -168,7 +163,7 @@
           touch $out
         '';
 
-        # Without themes the outer package is wrapped as is.
+        # With nothing set, the wrapper adds nothing.
         wrapper-minimal = pkgs.runCommand "rebar-wrapper-minimal-check" { } ''
           out_=$(${lib.getExe minimal})
           echo "$out_" | grep -q "^args: $"
