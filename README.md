@@ -108,10 +108,21 @@ What setting each option overrides for users:
 | `plugins` | `STEEL_SEARCH_PATHS` (+ native libs linked at launch) | nothing; their cogs still load |
 | `themes` | an extra dir in `HELIX_RUNTIME` | nothing |
 | `extraPackages` | appended to `PATH` | nothing |
+| `languages` | `XDG_CONFIG_HOME` pointed at a shadow config dir (below) | `~/.config/helix/languages.toml` |
 
-Leave an option unset and users keep theirs. **languages.toml can't be set
-here**: Helix only reads it from `$XDG_CONFIG_HOME/helix`, with no flag or
-variable to point elsewhere. Use the Home Manager module for that.
+Leave an option unset and users keep theirs.
+
+**How `languages` works.** Helix only reads languages.toml from
+`$XDG_CONFIG_HOME/helix`, with no flag or variable to point elsewhere. Pointing
+`XDG_CONFIG_HOME` straight at the store would also hide every other program's
+config from what hx starts (language servers, formatters, git) and the user's
+own Helix files. So when `languages` is set, hx builds a shadow of the real
+config dir on launch, in `$XDG_RUNTIME_DIR/rebar/` (else `~/.cache/rebar/`): a
+link to each entry of the real one, and a `helix/` of links to the user's own
+Helix files with languages.toml swapped for the generated one. The real dir is
+kept in `REBAR_XDG_CONFIG_HOME`. The one catch: a program started from hx that
+creates a *new* top-level dir in its `XDG_CONFIG_HOME` writes it into the
+shadow, not your real config.
 
 ## Just the wrapper
 

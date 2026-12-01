@@ -25,6 +25,8 @@
         echo "STEEL_SEARCH_PATHS=$STEEL_SEARCH_PATHS"
         echo "STEEL_HOME=$STEEL_HOME"
         echo "PATH=$PATH"
+        echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME"
+        echo "REBAR_XDG_CONFIG_HOME=$REBAR_XDG_CONFIG_HOME"
       '';
       fakeRuntime = pkgs.runCommand "fake-runtime" { } "mkdir -p $out/queries/nix $out/grammars";
       fakeHelix =
@@ -51,6 +53,16 @@
       };
 
       minimal = wrapHelix { package = fakeHelix; };
+
+      withLanguages = wrapHelix {
+        package = fakeHelix;
+        languages.language = [
+          {
+            name = "nix";
+            auto-format = true;
+          }
+        ];
+      };
 
       wrapped = wrapHelix {
         package = fakeHelix;
@@ -129,11 +141,39 @@
           touch $out
         '';
 
+        # languages.toml goes in a shadow of the real config dir, which still
+        # links everything else (other programs' config, the user's own Helix
+        # files), and an hx started from hx shadows the same real dir.
+        wrapper-languages = pkgs.runCommand "rebar-wrapper-languages-check" { } ''
+          export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR/run
+          mkdir -p $HOME/.config/git $HOME/.config/helix $XDG_RUNTIME_DIR
+          echo user > $HOME/.config/git/config
+          echo mine > $HOME/.config/helix/config.toml
+          echo theirs > $HOME/.config/helix/languages.toml
+          out_=$(${lib.getExe withLanguages})
+          echo "$out_"
+          shadow=$(echo "$out_" | sed -n 's/^XDG_CONFIG_HOME=//p')
+          case "$shadow" in $XDG_RUNTIME_DIR/rebar/*) ;; *) echo "bad shadow: $shadow"; exit 1 ;; esac
+          echo "$out_" | grep -q "^REBAR_XDG_CONFIG_HOME=$HOME/.config$"
+          grep -q 'auto-format = true' "$shadow/helix/languages.toml"
+          test "$(cat "$shadow/git/config")" = user
+          test "$(cat "$shadow/helix/config.toml")" = mine
+          test "$(cat $HOME/.config/helix/languages.toml)" = theirs
+
+          # Nested: still the real dir, and removed files drop out.
+          rm $HOME/.config/git/config && rmdir $HOME/.config/git
+          again=$(XDG_CONFIG_HOME=$shadow REBAR_XDG_CONFIG_HOME=$HOME/.config ${lib.getExe withLanguages})
+          echo "$again" | grep -q "^REBAR_XDG_CONFIG_HOME=$HOME/.config$"
+          test ! -e "$shadow/git" && test ! -L "$shadow/git"
+          touch $out
+        '';
+
         # Without themes the outer package is wrapped as is.
         wrapper-minimal = pkgs.runCommand "rebar-wrapper-minimal-check" { } ''
           out_=$(${lib.getExe minimal})
           echo "$out_" | grep -q "^args: $"
           echo "$out_" | grep -q "^HELIX_STEEL_CONFIG=$"
+          echo "$out_" | grep -q "^REBAR_XDG_CONFIG_HOME=$"
           touch $out
         '';
 

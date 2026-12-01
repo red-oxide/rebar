@@ -15,9 +15,8 @@
 #                    $STEEL_HOME/native for any native library, made at launch
 #   themes        -> an extra runtime dir in HELIX_RUNTIME
 #   extraPackages -> appended to PATH
-#
-# languages.toml has no override: Helix only reads it from
-# $XDG_CONFIG_HOME/helix, so it is the Home Manager module's job.
+#   languages     -> XDG_CONFIG_HOME pointed at a per-user shadow of the real
+#                    one (see `shadowConfig` below)
 {
   lib,
   symlinkJoin,
@@ -43,6 +42,9 @@
   # name -> TOML attrset or path, like Home Manager's programs.helix.themes.
   themes ? { },
   extraPackages ? [ ],
+  # languages.toml, as a Nix attrset or a path. Merged by Helix over its
+  # built-in languages, like a user's own; empty leaves theirs alone.
+  languages ? { },
   # Default STEEL_HOME, where Steel keeps its state. Helix writes generated
   # API modules to $STEEL_HOME/cogs/helix on start, so it must be writable.
   # Shell variables in it expand at launch ("$HOME/.local/share/steel").
@@ -119,6 +121,50 @@ let
     ];
   };
 
+  languagesFile =
+    if builtins.isAttrs languages && !lib.isDerivation languages then
+      toml.generate "languages.toml" languages
+    else
+      languages;
+  hasLanguages = languages != { };
+
+  # Helix reads languages.toml only from $XDG_CONFIG_HOME/helix: no flag or
+  # variable points elsewhere. Pointing XDG_CONFIG_HOME straight at the store
+  # would hide every other program's config from what hx starts (language
+  # servers, formatters, git), and the user's own Helix files with it. So on
+  # launch this builds a shadow of the real config dir instead: a link to
+  # each entry of it, except helix/, which is a dir of links to the user's
+  # own Helix files with languages.toml swapped for ours. It lives in
+  # $XDG_RUNTIME_DIR (else ~/.cache), and the real dir is kept in
+  # REBAR_XDG_CONFIG_HOME so an hx started from inside hx finds it again.
+  # Files a child process creates at the top of its XDG_CONFIG_HOME land in
+  # the shadow, not the real dir; files inside an existing app dir are fine.
+  shadowConfig = ''
+    real="''${REBAR_XDG_CONFIG_HOME:-''${XDG_CONFIG_HOME:-$HOME/.config}}"
+    shadow="''${XDG_RUNTIME_DIR:-''${XDG_CACHE_HOME:-$HOME/.cache}}/rebar/${
+      builtins.substring 0 12 (
+        builtins.hashString "sha256" (builtins.unsafeDiscardStringContext (toString languagesFile))
+      )
+    }"
+    mkdir -p "$shadow/helix"
+    link() { if [ ! -e "$2" ] || [ -L "$2" ]; then ln -sfn "$1" "$2"; fi; }
+    for dir in "$shadow" "$shadow/helix"; do
+      for l in "$dir"/* "$dir"/.[!.]*; do
+        if [ -L "$l" ] && [ ! -e "$l" ]; then rm -f "$l"; fi
+      done
+    done
+    for e in "$real"/* "$real"/.[!.]*; do
+      [ -e "$e" ] || [ -L "$e" ] || continue
+      [ "''${e##*/}" = helix ] || link "$e" "$shadow/''${e##*/}"
+    done
+    for e in "$real"/helix/* "$real"/helix/.[!.]*; do
+      [ -e "$e" ] || [ -L "$e" ] || continue
+      [ "''${e##*/}" = languages.toml ] || link "$e" "$shadow/helix/''${e##*/}"
+    done
+    ln -sfn ${languagesFile} "$shadow/helix/languages.toml"
+    export REBAR_XDG_CONFIG_HOME="$real" XDG_CONFIG_HOME="$shadow"
+  '';
+
   hasSteelConfig = init != null || module != null;
   hasNative = nativeLibs != [ ];
 
@@ -149,6 +195,7 @@ let
     ++ lib.optional (themes != { }) "--set HELIX_RUNTIME ${mergedRuntime}"
     ++ lib.optional (extraPackages != [ ]) "--suffix PATH : ${lib.makeBinPath extraPackages}"
     ++ lib.optional hasNative "--run ${lib.escapeShellArg linkNative}"
+    ++ lib.optional hasLanguages "--run ${lib.escapeShellArg shadowConfig}"
     ++ lib.optional (settings != { }) "--add-flags '--config ${toml.generate "config.toml" settings}'"
   );
 
@@ -174,6 +221,7 @@ symlinkJoin {
     inherit package cogs;
     plugins = allPlugins;
     steelConfig = if hasSteelConfig then steelConfig else null;
+    languages = if hasLanguages then languagesFile else null;
     unwrapped = base;
   };
   meta = (package.meta or { }) // {
