@@ -106,12 +106,24 @@ What setting each option overrides for users:
 | `settings` | `hx --config` | `~/.config/helix/config.toml` |
 | `init`, `module` | `HELIX_STEEL_CONFIG` | their init.scm, helix.scm, and a workspace `.helix/*.scm` |
 | `plugins` | `STEEL_SEARCH_PATHS` (+ native libs linked at launch) | nothing; their cogs still load |
-| `themes` | an extra dir in `HELIX_RUNTIME` | nothing |
+| `themes` | the shadow config dir (below), merged with theirs | their theme of the same name |
 | `extraPackages` | appended to `PATH` | nothing |
+| `languages` | `XDG_CONFIG_HOME` pointed at a shadow config dir (below) | `~/.config/helix/languages.toml` |
 
-Leave an option unset and users keep theirs. **languages.toml can't be set
-here**: Helix only reads it from `$XDG_CONFIG_HOME/helix`, with no flag or
-variable to point elsewhere. Use the Home Manager module for that.
+Leave an option unset and users keep theirs.
+
+**How `languages` and `themes` work.** Helix only reads languages.toml from
+`$XDG_CONFIG_HOME/helix`, with no flag or variable to point elsewhere, and user
+themes from there too (nixpkgs' wrapper pins its runtime dir). Pointing
+`XDG_CONFIG_HOME` straight at the store would also hide every other program's
+config from what hx starts (language servers, formatters, git) and the user's
+own Helix files. So when either is set, hx builds a shadow of the real config
+dir on launch, in `$XDG_RUNTIME_DIR/rebar/` (else `~/.cache/rebar/`): a link to
+each entry of the real one, and a `helix/` of links to the user's own Helix
+files with languages.toml swapped for the generated one and the themes merged
+in. The real dir is kept in `REBAR_XDG_CONFIG_HOME`. The one catch: a program
+started from hx that creates a *new* top-level dir in its `XDG_CONFIG_HOME`
+writes it into the shadow, not your real config.
 
 ## Just the wrapper
 
@@ -198,11 +210,6 @@ Things to know then:
 - If nixpkgs builds Steel behind an option (say
   `helix.override { withSteel = true; }`), use that. A Helix without the `steel`
   feature ignores init.scm and plugins without an error.
-- `themes` in the wrapper relies on the package exposing `unwrapped` and
-  `runtime` (nixpkgs' helix wrapper _sets_ `HELIX_RUNTIME`, so the wrapper has
-  to wrap the binary underneath). steelix exposes both; if upstream's package
-  doesn't, the wrapper stops with an error telling you so, and Home Manager's
-  `programs.helix.themes` keeps working regardless.
 - If Home Manager grows its own Steel options, they'll be under
   `programs.helix`; these stay under `programs.rebar`, so nothing collides and
   you can move over at your own pace.

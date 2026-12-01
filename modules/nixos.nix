@@ -5,8 +5,7 @@
 #
 # Everything is baked into the wrapper (see ../lib/wrap.nix), so it works for
 # every user without touching their home directory. Per-user configuration
-# still works for whatever is left unset here. For languages.toml, which
-# Helix only reads from ~/.config/helix, use the Home Manager module.
+# still works for whatever is left unset here.
 {
   config,
   lib,
@@ -75,6 +74,25 @@ in
       description = "Extra themes, by name.";
     };
 
+    languages = lib.mkOption {
+      inherit (toml) type;
+      default = { };
+      example = {
+        language = [
+          {
+            name = "nix";
+            auto-format = true;
+          }
+        ];
+      };
+      description = ''
+        languages.toml, merged over Helix's built-in languages. Helix only
+        reads it from $XDG_CONFIG_HOME/helix, so hx points XDG_CONFIG_HOME at
+        a per-user shadow of the real one, where this replaces the user's own
+        languages.toml and everything else is linked through.
+      '';
+    };
+
     extraPackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = [ ];
@@ -114,6 +132,7 @@ in
         module
         plugins
         themes
+        languages
         extraPackages
         steelHome
         ;
