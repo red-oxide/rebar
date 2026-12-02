@@ -16,9 +16,9 @@
     "type": "github",
     "owner": "red-oxide",
     "repo": "devfmt",
-    "rev": "85f279fbf79bec3200de7d8e995b27e47d324ab4",
-    "narHash": "sha256-djxYZEzX/7kQw7VltPGOMUQcqUQTcCFH5J49VN3kGKQ=",
-    "lastModified": 1796025415,
+    "rev": "5e223a7aef9c572bb5a3bacbaecf421bf19c5f78",
+    "narHash": "sha256-SuOZEs9bJIPIeMp5a6WQRtVjCkOY2jCGjLliYefompw=",
+    "lastModified": 1796156640,
     "public": true
   },
   "forest": {
@@ -55,18 +55,18 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "home-manager",
-    "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58",
-    "narHash": "sha256-eJpMNE/0ncEv/deNrr8wxhF4E/LZqHeDFDOkumUoR8c=",
-    "lastModified": 1796066311,
+    "rev": "143473a3f5ea6e53c3b3160ea2fa1bf0d57c2440",
+    "narHash": "sha256-9a7gXi6n3D0sDrTLAxe7nPuGnORAJLEUD5RdYAnQaIs=",
+    "lastModified": 1796230872,
     "public": true
   },
   "nixpkgs": {
     "type": "github",
     "owner": "nixos",
     "repo": "nixpkgs",
-    "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
-    "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
-    "lastModified": 1795911899,
+    "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+    "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+    "lastModified": 1796087880,
     "public": true
   },
   "notify": {
