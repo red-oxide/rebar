@@ -16,9 +16,9 @@
     "type": "github",
     "owner": "red-oxide",
     "repo": "devfmt",
-    "rev": "921c7886e10950f6ace44a7bc05f905a53cc8741",
-    "narHash": "sha256-HGo2ITKXhU8CaOs/J8ybMNzPcH3eh1MnhvmU7LVbs18=",
-    "lastModified": 1797830212,
+    "rev": "11cdf974910d951f2b9488855ef0fb25d3798de1",
+    "narHash": "sha256-nS1dHr+SE7Yo6XAZHpREezGwA1hEixSIa4uPwVpVpyg=",
+    "lastModified": 1797921239,
     "public": true
   },
   "forest": {
@@ -55,9 +55,9 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "home-manager",
-    "rev": "85679df5b9599b65f9585b2cd0a763839bc3b5e5",
-    "narHash": "sha256-2V/4Rjnoj03zHPd8u4Y1iREXmCli9cF/SktcbP6Ge4I=",
-    "lastModified": 1797895189,
+    "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+    "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+    "lastModified": 1797947730,
     "public": true
   },
   "nixpkgs": {
